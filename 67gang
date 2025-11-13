@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8" />
+<title>Innebandy Skott Demo</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #0b6623; }
+  canvas { display: block; background: #3aa655; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let ball = { x: canvas.width/2, y: canvas.height/2, vx: 0, vy: 0, r: 12 };
+let stick = { x: ball.x - 60, y: ball.y, angle: 0 };
+let aiming = false;
+let mouse = { x: 0, y: 0 };
+
+// När man håller in musknappen, visar riktning & kraft
+canvas.addEventListener('mousedown', e => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+  aiming = true;
+});
+canvas.addEventListener('mouseup', e => {
+  aiming = false;
+  // Skjut bollen baserat på riktning & kraft
+  const dx = mouse.x - ball.x;
+  const dy = mouse.y - ball.y;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const power = Math.min(dist / 5, 25); // max styrka
+  const angle = Math.atan2(dy, dx);
+  ball.vx = Math.cos(angle) * power;
+  ball.vy = Math.sin(angle) * power;
+});
+canvas.addEventListener('mousemove', e => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+});
+
+function update() {
+  // Fysik
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+  ball.vx *= 0.98; // friktion
+  ball.vy *= 0.98;
+  // Studsar mot väggar
+  if (ball.x < ball.r || ball.x > canvas.width - ball.r) {
+    ball.vx *= -0.8;
+    ball.x = Math.max(ball.r, Math.min(canvas.width - ball.r, ball.x));
+  }
+  if (ball.y < ball.r || ball.y > canvas.height - ball.r) {
+    ball.vy *= -0.8;
+    ball.y = Math.max(ball.r, Math.min(canvas.height - ball.r, ball.y));
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Rita boll
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+  ctx.strokeStyle = "#000";
+  ctx.stroke();
+
+  // Rita klubba (förenklad)
+  const dx = mouse.x - ball.x;
+  const dy = mouse.y - ball.y;
+  const angle = Math.atan2(dy, dx);
+  stick.x = ball.x - Math.cos(angle) * 60;
+  stick.y = ball.y - Math.sin(angle) * 60;
+
+  ctx.strokeStyle = "#804000";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(stick.x, stick.y);
+  ctx.lineTo(ball.x, ball.y);
+  ctx.stroke();
+
+  // Rita riktlinje om man håller in musknappen
+  if (aiming) {
+    ctx.beginPath();
+    ctx.moveTo(ball.x, ball.y);
+    ctx.lineTo(mouse.x, mouse.y);
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
